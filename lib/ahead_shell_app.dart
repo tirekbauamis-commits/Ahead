@@ -7,6 +7,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import 'account_storage_stub.dart'
@@ -1305,6 +1306,13 @@ class AheadStore {
   }
 
   void persistNow() => _queueSave();
+
+  void updateProfilePhoto(String imageDataUrl) {
+    final user = currentUser;
+    if (user == null) return;
+    user.photoUrl = imageDataUrl;
+    _queueSave();
+  }
 
   Future<void> _saveTail = Future<void>.value();
   Timer? _remoteSyncTimer;
@@ -3655,6 +3663,157 @@ class ExamPage extends StatelessWidget {
   }
 }
 
+class ProfilePhotoEditor extends StatefulWidget {
+  const ProfilePhotoEditor({super.key, required this.photoUrl});
+
+  final String? photoUrl;
+
+  @override
+  State<ProfilePhotoEditor> createState() => _ProfilePhotoEditorState();
+}
+
+class _ProfilePhotoEditorState extends State<ProfilePhotoEditor> {
+  bool _isPicking = false;
+
+  Future<void> _choosePhoto() async {
+    if (_isPicking) return;
+    setState(() => _isPicking = true);
+    try {
+      final image = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 80,
+        requestFullMetadata: false,
+      );
+      if (image == null) return;
+
+      final bytes = await image.readAsBytes();
+      if (bytes.isEmpty) throw const FormatException('Foto kosong.');
+      if (bytes.length > 700 * 1024) {
+        _showMessage('Ukuran foto masih terlalu besar. Pilih foto lain.');
+        return;
+      }
+
+      final mimeType = _imageMimeType(image.mimeType, image.name);
+      if (!mimeType.startsWith('image/')) {
+        throw const FormatException('File yang dipilih bukan gambar.');
+      }
+      aheadStore.updateProfilePhoto(
+        'data:$mimeType;base64,${base64Encode(bytes)}',
+      );
+      _showMessage('Foto profil berhasil diperbarui.');
+    } catch (_) {
+      _showMessage('Foto belum bisa diperbarui. Coba pilih gambar lain.');
+    } finally {
+      if (mounted) setState(() => _isPicking = false);
+    }
+  }
+
+  String _imageMimeType(String? mimeType, String fileName) {
+    if (mimeType != null && mimeType.startsWith('image/')) return mimeType;
+    final extension = fileName.split('.').last.toLowerCase();
+    switch (extension) {
+      case 'png':
+        return 'image/png';
+      case 'webp':
+        return 'image/webp';
+      case 'gif':
+        return 'image/gif';
+      default:
+        return 'image/jpeg';
+    }
+  }
+
+  Widget _fallbackAvatar() => const ColoredBox(
+        color: AheadColors.softBlue,
+        child: Center(
+          child: Icon(Icons.person_rounded, size: 54, color: AheadColors.blue),
+        ),
+      );
+
+  Widget _photoImage() {
+    final photoUrl = widget.photoUrl?.trim();
+    if (photoUrl == null || photoUrl.isEmpty) return _fallbackAvatar();
+    if (photoUrl.startsWith('data:image/')) {
+      final separator = photoUrl.indexOf(',');
+      if (separator < 0) return _fallbackAvatar();
+      try {
+        return Image.memory(
+          base64Decode(photoUrl.substring(separator + 1)),
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => _fallbackAvatar(),
+        );
+      } catch (_) {
+        return _fallbackAvatar();
+      }
+    }
+    return Image.network(
+      photoUrl,
+      fit: BoxFit.cover,
+      errorBuilder: (_, __, ___) => _fallbackAvatar(),
+    );
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Stack(
+          children: [
+            Container(
+              width: 112,
+              height: 112,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: AheadColors.softBlue, width: 3),
+              ),
+              child: ClipOval(
+                child: SizedBox.expand(child: _photoImage()),
+              ),
+            ),
+            Positioned(
+              right: 0,
+              bottom: 0,
+              child: Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: AheadColors.blue,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 2),
+                ),
+                child: const Icon(Icons.camera_alt_rounded,
+                    size: 17, color: Colors.white),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          onPressed: _isPicking ? null : _choosePhoto,
+          icon: _isPicking
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.photo_library_outlined, size: 18),
+          label: Text(_isPicking ? 'Memuat foto...' : 'Ubah foto profil'),
+        ),
+      ],
+    );
+  }
+}
+
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key, required this.onTab});
 
@@ -3668,24 +3827,7 @@ class ProfilePage extends StatelessWidget {
         AheadCard(
           child: Column(
             children: [
-              Stack(
-                alignment: Alignment.bottomRight,
-                children: [
-                  const CircleAvatar(
-                      radius: 44,
-                      backgroundColor: AheadColors.softBlue,
-                      child: Icon(Icons.person_rounded,
-                          size: 48, color: AheadColors.blue)),
-                  Container(
-                    width: 28,
-                    height: 28,
-                    decoration: const BoxDecoration(
-                        color: AheadColors.blue, shape: BoxShape.circle),
-                    child: const Icon(Icons.local_fire_department_rounded,
-                        size: 16, color: Colors.white),
-                  ),
-                ],
-              ),
+              ProfilePhotoEditor(photoUrl: user.photoUrl),
               const SizedBox(height: 14),
               Text(user.name,
                   style: TextStyle(
