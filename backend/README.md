@@ -1,6 +1,6 @@
 # Backend API AHEAD
 
-Backend AHEAD dibuat dengan PHP native dan MySQL. API menangani autentikasi, data mata pelajaran/materi/ujian, ringkasan dashboard, serta route tutor lokal. Ikuti panduan lengkap aplikasi pada [README utama](../README.md).
+Backend AHEAD dibuat dengan PHP native dan MySQL. API menangani autentikasi, data mata pelajaran/materi/ujian, ringkasan dashboard, serta chat AHEAD AI melalui Gemini Cloud. Ikuti panduan lengkap aplikasi pada [README utama](../README.md).
 
 ## Persiapan
 
@@ -14,7 +14,7 @@ Salin berkas contoh konfigurasi lalu isi nilai lokal:
 Copy-Item .env.example .env
 ```
 
-Atur `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, dan `JWT_SECRET` di `.env`. Jangan masukkan `.env` ke Git atau mengunggah kredensial ke repositori publik.
+Atur `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, dan `JWT_SECRET` di `.env`. Untuk AHEAD AI, isi `GEMINI_API_KEY` dengan API key dari Google AI Studio; `GEMINI_MODEL` dapat dibiarkan pada nilai contoh. Jangan masukkan `.env` ke Git atau mengunggah API key ke repositori publik.
 
 ## Menjalankan API
 
@@ -50,7 +50,7 @@ Launcher aplikasi `JALANKAN_AHEAD.bat` dan `JALANKAN_AHEAD_HP.bat` juga menyiapk
 | `GET` | `/materials` | Mengambil daftar materi |
 | `GET` | `/exams` | Mengambil daftar ujian |
 | `GET` | `/dashboard` | Mengambil ringkasan dashboard |
-| `POST` | `/ai/chat` | Mendapatkan respons tutor lokal |
+| `POST` | `/ai/chat` | Mengirim pertanyaan dan konteks percakapan ke Gemini |
 
 Endpoint yang memerlukan sesi memakai token autentikasi yang diterbitkan saat login.
 
@@ -59,7 +59,7 @@ Endpoint yang memerlukan sesi memakai token autentikasi yang diterbitkan saat lo
 - **Database:** skema tabel ada di `sql/schema.sql`; nama database default `ahead_db`.
 - **Google Sign-In:** route `/auth/google` memverifikasi `id_token` dengan `GOOGLE_CLIENT_ID`. Login Google perlu Client ID OAuth resmi yang sesuai platform.
 - **Reset password:** `/password/forgot` saat ini membuat token reset. Pada mode lokal respons menyertakan `dev_token`; kode belum mengirim email. Pengiriman email membutuhkan integrasi SMTP.
-- **AHEAD AI:** `/ai/chat` mengembalikan `ai_local_tutor_reply` dengan mode `local_tutor`. Route ini belum memanggil Gemini, OpenAI, atau model cloud. Nilai `OPENAI_API_KEY` pada `.env.example` tidak mengaktifkan pemanggilan model pada implementasi sekarang.
+- **AHEAD AI:** `/ai/chat` memakai Gemini Interactions API dari backend. AHEAD AI dapat menjawab pertanyaan umum lintas topik, memahami konteks 12 pesan terakhir, dan menjaga API key di server. Riwayat yang dikirim ke Gemini dibatasi pada percakapan aktif dan permintaan memakai `store: false`; salinan percakapan tetap disimpan oleh aplikasi AHEAD sesuai penyimpanan akun. API key harus diisi pada `.env` lokal dan tidak boleh dimasukkan ke Flutter atau Git.
 - **Sinkronisasi akun:** Flutter menyimpan cache di perangkat dan mengirim perubahan akun ke `/state` setelah aktivitas saat token API aktif. Saat login, perubahan tertunda dari cache lokal dikirim; jika tidak ada perubahan lokal tertunda, data akun server dipulihkan. Jika API tidak tersedia, perubahan tetap tersimpan lokal dengan status tertunda dan dikirim lagi pada aktivitas berikutnya atau saat login API berikutnya. Jadwal ujian juga memakai endpoint `/schedules`.
 - **Fallback aplikasi:** akun offline tetap hanya tersimpan pada perangkat sampai pengguna masuk kembali melalui API.
 

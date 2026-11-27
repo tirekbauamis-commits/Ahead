@@ -2,7 +2,7 @@
 
 AHEAD adalah aplikasi pembelajaran untuk siswa kelas X yang menggabungkan materi, latihan, simulasi ujian, jadwal target, pemantauan progres, dan tutor belajar dalam satu aplikasi Flutter. Proyek ini menggunakan backend PHP dan database MySQL untuk alur data yang didukung server, serta penyimpanan lokal sebagai cache dan fallback pengembangan.
 
-> **Status AI:** AHEAD AI yang tersedia saat ini memakai pencocokan kata kunci dan aturan lokal. Fitur ini belum terhubung ke Gemini atau layanan AI cloud.
+> **Status AI:** AHEAD AI terhubung ke Gemini Cloud melalui backend PHP. Fitur ini dapat menjawab pertanyaan umum lintas topik dan memahami konteks percakapan, selama Gemini API key sudah dikonfigurasi di backend.
 
 ## Daftar Isi
 
@@ -62,10 +62,10 @@ AHEAD dibuat untuk membantu siswa belajar lebih terarah. Siswa dapat membuka mat
 
 ### 6. AHEAD AI
 
-- Menjawab pertanyaan belajar umum tentang sejumlah topik yang dikenali aplikasi.
-- Memberi penjelasan konsep, rumus, dan pembahasan soal melalui respons yang telah disusun pada kode.
-- Implementasi saat ini bersifat lokal dan berbasis aturan/kata kunci. Endpoint backend /ai/chat juga mengembalikan respons tutor lokal.
-- Belum menggunakan Gemini, OpenAI, atau model cloud. Mengisi OPENAI_API_KEY saja tidak mengaktifkan layanan cloud pada implementasi sekarang.
+- Menjawab pertanyaan umum lintas topik, termasuk belajar, teknologi, bahasa, kreativitas, dan kehidupan sehari-hari.
+- Menjelaskan konsep, rumus, dan langkah pengerjaan soal; konteks percakapan terakhir digunakan untuk memahami pertanyaan lanjutan.
+- Memanggil Gemini Cloud dari backend PHP sehingga kunci API tidak dikirim ke aplikasi Flutter.
+- Memerlukan `GEMINI_API_KEY` di `backend/.env`. Kemampuan tetap mengikuti batas model dan aturan keselamatan; fitur ini tidak menjamin jawaban selalu benar atau mengetahui informasi terkini tanpa sumber web.
 
 ## Teknologi
 
@@ -77,7 +77,7 @@ AHEAD dibuat untuk membantu siswa belajar lebih terarah. Siswa dapat membuka mat
 | API | PHP native dengan endpoint JSON |
 | Database | MySQL, disiapkan untuk Laragon pada lingkungan pengembangan |
 | Login Google | Paket google_sign_in; perlu OAuth Client ID |
-| Tutor AHEAD AI | Pencocokan aturan dan kata kunci lokal |
+| Tutor AHEAD AI | Gemini Interactions API melalui backend PHP |
 
 ## Gambaran Arsitektur
 
@@ -87,8 +87,7 @@ flowchart LR
     UI -->|REST / JSON| API["Backend PHP"]
     API --> DB[("MySQL ahead_db")]
     UI --> Local["Cache dan fallback lokal"]
-    UI --> Tutor["AHEAD AI berbasis aturan lokal"]
-    API --> Tutor
+    API -->|Kunci disimpan di server| Gemini["Gemini Cloud"]
 ```
 
 Backend menjadi penyimpanan terpusat untuk permintaan yang berhasil diproses oleh API. Cache/fallback lokal ditujukan untuk pengembangan pada perangkat yang sama; data lokal tidak otomatis menyatu dengan database atau perangkat lain.
@@ -194,7 +193,7 @@ Endpoint utama yang tersedia di backend/public/index.php:
 | GET | /materials | Mengambil materi belajar |
 | GET | /exams | Mengambil daftar ujian |
 | GET | /dashboard | Mengambil ringkasan progres |
-| POST | /ai/chat | Meminta respons tutor lokal berbasis aturan |
+| POST | /ai/chat | Meminta respons umum dari Gemini dengan konteks chat |
 
 ## Dokumentasi Tampilan
 
@@ -221,9 +220,9 @@ Screenshot berikut diambil dari AHEAD yang berjalan pada emulator Android. Beber
 <p align="center">
   <img src="docs/images/belajar.png" alt="Halaman belajar AHEAD" width="300">
   &nbsp;&nbsp;
-  <img src="docs/images/ahead-ai.png" alt="Halaman tutor AHEAD AI" width="300">
+  <img src="docs/images/ahead-ai.png" alt="Halaman chat AHEAD AI" width="300">
 </p>
-<p align="center"><sub>Menu belajar berisi fokus dan mata pelajaran. AHEAD AI menampilkan ruang tanya-jawab tutor lokal.</sub></p>
+<p align="center"><sub>AHEAD AI memakai Gemini Cloud melalui backend dan dapat menjawab pertanyaan di luar menu aplikasi.</sub></p>
 
 ### 4. Latihan soal dan pusat ujian
 
@@ -239,7 +238,7 @@ Screenshot berikut diambil dari AHEAD yang berjalan pada emulator Android. Beber
 - Login manual mencoba memakai API saat backend tersedia. Fallback akun lokal mendukung pengembangan pada browser/perangkat yang sama; fallback tersebut bukan sinkronisasi server.
 - Google Sign-In memerlukan Client ID OAuth yang cocok. Paket Flutter saja belum cukup untuk mengaktifkan autentikasi Google.
 - Reset password belum mengirim email tanpa integrasi SMTP.
-- AHEAD AI saat ini menggunakan respons lokal berbasis aturan. Jangan menganggap fitur tersebut sebagai Gemini atau AI cloud.
+- Untuk memakai AHEAD AI, siapkan `GEMINI_API_KEY` pada `backend/.env`. Pertanyaan dan sebagian konteks chat akan diproses oleh layanan Gemini; jangan kirim informasi rahasia atau data pribadi.
 - Untuk menggunakan aplikasi pada Android bersama backend lokal komputer, jalankan launcher Android agar ADB reverse dipasang otomatis.
 
 ## Perintah Pengembangan

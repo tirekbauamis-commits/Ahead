@@ -2763,182 +2763,41 @@ class AheadStore {
     ];
   }
 
-  String aiReply(String message) {
+  Future<String?> aiReply(String message) async {
     final user = currentUser;
-    user?.aiMessages.add(AiMessage('user', message));
-    final q = message.toLowerCase();
-    final reply = _generalTutorReply(message, q);
-    user?.aiMessages.add(AiMessage('assistant', reply));
-    _queueSave();
-    return reply;
-  }
-
-  String _generalTutorReply(String original, String q) {
-    final matchedQuestion = _matchedQuestion(q);
-    if (matchedQuestion != null) {
-      final answer = matchedQuestion.options[matchedQuestion.correctIndex];
-      return 'Aku bantu bahas soal ini.\n\nJawaban yang paling tepat adalah $answer.\n\nPembahasannya: ${matchedQuestion.explanation}\n\nCara mikirnya: pahami kata kunci pada soal, cocokkan dengan konsep utama, lalu eliminasi opsi yang tidak sesuai. Kalau kamu kirim pilihan jawabanmu, aku bisa bantu cek kenapa pilihan itu benar atau salah.';
-    }
-
-    if (_hasAny(q, ['senyawa', 'molekul', 'unsur', 'atom', 'ion'])) {
-      return 'Senyawa adalah zat yang terbentuk dari dua atau lebih unsur berbeda yang bergabung secara kimia dengan perbandingan tetap.\n\nContoh mudahnya air, H2O. Air tersusun dari hidrogen dan oksigen. Sifat air berbeda dari sifat hidrogen maupun oksigen karena setelah berikatan, partikelnya membentuk zat baru.\n\nCara membedakannya:\n1. Unsur hanya punya satu jenis atom, misalnya Fe atau O2.\n2. Senyawa punya beberapa unsur yang berikatan, misalnya H2O, CO2, NaCl.\n3. Campuran tidak punya ikatan kimia tetap, misalnya air gula atau udara.\n\nKalau kamu tanya senyawa tertentu, kirim rumus atau namanya, nanti aku jelaskan penyusun, jenis ikatan, dan sifatnya.';
-    }
-
-    if (_hasAny(q, ['asam', 'basa', 'ph', 'garam'])) {
-      return 'Asam dan basa bisa dipahami dari ion yang dihasilkan di air. Asam cenderung menghasilkan ion H+, sedangkan basa menghasilkan ion OH-.\n\nContoh: HCl termasuk asam karena di air menghasilkan H+. NaOH termasuk basa karena menghasilkan OH-. Kalau asam dan basa bereaksi, biasanya terjadi netralisasi yang menghasilkan garam dan air.\n\nPatokan cepat: pH kurang dari 7 bersifat asam, pH 7 netral, pH lebih dari 7 bersifat basa.';
-    }
-
-    if (_hasAny(q, ['reaksi', 'persamaan kimia', 'koefisien', 'setara'])) {
-      return 'Untuk menyetarakan reaksi kimia, fokusnya adalah jumlah atom kiri dan kanan harus sama.\n\nLangkahnya:\n1. Tulis rumus reaktan dan produk.\n2. Hitung jumlah atom tiap unsur di kiri dan kanan.\n3. Ubah koefisien di depan rumus, jangan mengubah indeks kecil pada rumus.\n4. Cek ulang sampai semua unsur seimbang.\n\nContoh: H2 + O2 -> H2O belum setara. Dibuat menjadi 2H2 + O2 -> 2H2O, karena H dan O di kiri-kanan sudah sama.';
-    }
-
-    if (_hasAny(q, ['glbb', 'gerak lurus', 'kecepatan', 'percepatan'])) {
-      return 'GLBB adalah gerak lurus berubah beraturan, artinya benda bergerak pada lintasan lurus dengan percepatan tetap.\n\nRumus penting:\nv = v0 + at\ns = v0t + 1/2 at^2\nv^2 = v0^2 + 2as\n\nKeterangan: v0 kecepatan awal, v kecepatan akhir, a percepatan, t waktu, dan s perpindahan. Biasanya soal GLBB bisa diselesaikan dengan menulis data yang diketahui dulu, lalu pilih rumus yang memuat besaran yang ditanya.';
-    }
-
-    if (_hasAny(q, ['energi', 'usaha', 'daya', 'kinetik', 'potensial'])) {
-      return 'Energi adalah kemampuan melakukan usaha. Dalam fisika, dua bentuk yang sering muncul adalah energi kinetik dan energi potensial.\n\nEnergi kinetik: Ek = 1/2 mv^2, muncul karena benda bergerak.\nEnergi potensial gravitasi: Ep = mgh, muncul karena posisi benda pada ketinggian tertentu.\nUsaha: W = F x s, yaitu gaya yang menyebabkan perpindahan.\n\nKalau ada angka di soal, tuliskan diketahui dan ditanya dulu, baru masukkan ke rumus yang sesuai.';
-    }
-
-    if (_hasAny(q, ['fotosintesis', 'klorofil', 'tumbuhan'])) {
-      return 'Fotosintesis adalah proses tumbuhan membuat makanan dengan bantuan cahaya matahari. Bahan utamanya karbon dioksida dan air, lalu menghasilkan glukosa dan oksigen.\n\nPersamaan sederhananya:\n6CO2 + 6H2O -> C6H12O6 + 6O2\n\nKlorofil berfungsi menangkap energi cahaya. Glukosa dipakai sebagai sumber energi tumbuhan, sedangkan oksigen dilepas ke lingkungan.';
-    }
-
-    if (_hasAny(q, ['virus', 'bakteri', 'penyakit'])) {
-      return 'Virus berbeda dari bakteri. Virus ukurannya lebih kecil dan hanya bisa berkembang biak di dalam sel hidup. Bakteri adalah organisme sel tunggal yang bisa hidup dan berkembang biak sendiri pada kondisi tertentu.\n\nVirus dapat menyebabkan penyakit seperti influenza atau Covid-19, tetapi tidak semua virus selalu merugikan. Dalam biologi, virus dibahas melalui struktur, cara replikasi, dan perannya dalam kehidupan.';
-    }
-
-    if (_hasAny(
-        q, ['persamaan kuadrat', 'akar', 'diskriminan', 'faktorisasi'])) {
-      return 'Persamaan kuadrat berbentuk ax^2 + bx + c = 0. Untuk mencari akarnya, ada beberapa cara:\n\n1. Faktorisasi, jika bentuknya mudah dipecah.\n2. Rumus kuadrat: x = (-b +- akar(b^2 - 4ac)) / 2a.\n3. Melengkapkan kuadrat.\n\nDiskriminan D = b^2 - 4ac membantu melihat jenis akar. Jika D > 0 ada dua akar real, D = 0 satu akar kembar, dan D < 0 tidak punya akar real.';
-    }
-
-    if (_hasAny(q, ['sejarah', 'rempah', 'kerajaan', 'masa lalu'])) {
-      return 'Dalam sejarah, hal penting bukan cuma menghafal peristiwa, tetapi memahami manusia, ruang, waktu, sebab, dan akibat.\n\nMisalnya jalur rempah dipelajari karena perdagangan rempah menghubungkan wilayah Nusantara dengan bangsa lain. Dampaknya tidak hanya ekonomi, tetapi juga budaya, politik, agama, dan perkembangan kota pelabuhan.';
-    }
-
-    if (_hasAny(q, ['ekonomi', 'kelangkaan', 'kebutuhan', 'pasar', 'uang'])) {
-      return 'Ekonomi mempelajari cara manusia memenuhi kebutuhan dengan sumber daya yang terbatas. Konsep kuncinya adalah kelangkaan.\n\nKarena sumber daya terbatas, manusia harus memilih prioritas. Dari situ muncul biaya peluang, kegiatan produksi, konsumsi, distribusi, pasar, dan lembaga keuangan.';
-    }
-
-    if (_hasAny(q, ['sosiologi', 'interaksi', 'gejala sosial', 'masyarakat'])) {
-      return 'Sosiologi mempelajari masyarakat dan hubungan sosial di dalamnya. Konsep pentingnya meliputi interaksi sosial, tindakan sosial, norma, nilai, identitas, dan gejala sosial.\n\nKalau ada contoh kasus, biasanya cara menjawabnya adalah mencari siapa pelakunya, bentuk interaksinya, nilai atau norma yang bekerja, lalu dampaknya bagi masyarakat.';
-    }
-
-    if (_hasAny(q, ['geografi', 'peta', 'sig', 'penginderaan jauh', 'ruang'])) {
-      return 'Geografi mempelajari fenomena di permukaan bumi dengan sudut pandang keruangan, lingkungan, dan kewilayahan.\n\nPeta digunakan untuk menyajikan informasi lokasi. Penginderaan jauh mengumpulkan data dari jarak jauh, misalnya melalui satelit. SIG atau Sistem Informasi Geografis dipakai untuk mengolah dan menganalisis data spasial.';
-    }
-
-    if (_hasAny(q, [
-      'soal',
-      'jawaban',
-      'pilihan ganda',
-      'essay',
-      'esai',
-      'cara ngerjain'
-    ])) {
-      return 'Bisa, kirim soal lengkapnya ya. Kalau ada pilihan ganda, kirim juga opsi A sampai E.\n\nNanti aku bantu dengan format:\n1. Menentukan konsep yang dipakai.\n2. Membahas langkah penyelesaian.\n3. Menunjukkan jawaban benar.\n4. Menjelaskan kenapa opsi lain salah.\n\nKalau essay, aku juga bisa bantu susun jawaban yang runtut dan mudah dipahami.';
-    }
-
-    final material = _matchedMaterial(q);
-    if (material != null) {
-      final subject = subjectById(material.subjectId);
-      return 'Bisa. Pertanyaanmu mengarah ke ${subject.name}, terutama materi ${material.title}.\n\nIntinya: ${material.content}\n\nPenjelasan sederhananya: ${material.description}. Kalau ini muncul di soal, cari kata kunci utamanya dulu, lalu hubungkan dengan konsep sebab-akibatnya. Kamu boleh kirim contoh soal atau bagian yang bikin bingung, nanti aku uraikan langkahnya pelan-pelan.';
-    }
-
-    if (_hasAny(q,
-        ['apa itu', 'jelaskan', 'gimana', 'bagaimana', 'kenapa', 'mengapa'])) {
-      return _openTutorReply(original, q);
-    }
-
-    return _openTutorReply(original, q);
-  }
-
-  bool _hasAny(String source, List<String> keywords) =>
-      keywords.any(source.contains);
-
-  MaterialItem? _matchedMaterial(String q) {
-    final queryTokens = _importantTokens(q).toSet();
-    if (queryTokens.isEmpty) return null;
-    MaterialItem? best;
-    var bestScore = 0;
-    for (final item in materialsForCurrentUser()) {
-      final title = item.title.toLowerCase();
-      var score = q.contains(title) ? 6 : 0;
-      final titleTokens = _importantTokens(item.title).toSet();
-      final detailTokens =
-          _importantTokens('${item.description} ${item.content}').toSet();
-      score += titleTokens.intersection(queryTokens).length * 3;
-      score += detailTokens.intersection(queryTokens).length;
-      if (score > bestScore) {
-        bestScore = score;
-        best = item;
-      }
-    }
-    return bestScore >= 4 ? best : null;
-  }
-
-  QuestionItem? _matchedQuestion(String q) {
-    final queryTokens = _importantTokens(q).toSet();
-    if (queryTokens.length < 3) return null;
-    QuestionItem? best;
-    var bestScore = 0;
-    for (final item in questionsForCurrentUser()) {
-      var score = q.contains(item.question.toLowerCase()) ? 8 : 0;
-      final questionTokens =
-          _importantTokens('${item.question} ${item.options.join(' ')}')
-              .toSet();
-      score += questionTokens.intersection(queryTokens).length;
-      if (score > bestScore) {
-        bestScore = score;
-        best = item;
-      }
-    }
-    return bestScore >= 5 ? best : null;
-  }
-
-  List<String> _importantTokens(String text) {
-    const ignored = {
-      'yang',
-      'dan',
-      'atau',
-      'dengan',
-      'untuk',
-      'dari',
-      'pada',
-      'dalam',
-      'materi',
-      'soal',
-      'cara',
-      'gimana',
-      'bagaimana',
-      'kenapa',
-      'mengapa',
-      'jelaskan',
-      'adalah',
-      'kelas',
-      'tentang',
-      'ini',
-      'itu',
-      'apa',
-      'aku',
-      'saya',
-      'tolong',
-      'bantu',
-      'dong',
-      'ya',
-    };
-    return text
-        .toLowerCase()
-        .split(RegExp(r'[^a-zA-Z0-9]+'))
-        .where((word) => word.length > 3 && !ignored.contains(word))
+    if (user == null) return 'Silakan masuk kembali sebelum memakai AHEAD AI.';
+    final token = _authToken;
+    final previousMessages = user.aiMessages;
+    final history = previousMessages
+        .skip(previousMessages.length > 12 ? previousMessages.length - 12 : 0)
+        .map((item) => <String, Object?>{
+              'role': item.role,
+              'message': item.message,
+            })
         .toList();
-  }
 
-  String _openTutorReply(String original, String q) {
-    final keywords = _importantTokens(q).take(5).toList();
-    final keywordText = keywords.isEmpty ? original : keywords.join(', ');
-    return 'Aku tangkap pertanyaanmu tentang "$original".\n\nKata kunci yang perlu diperjelas: $keywordText.\n\nCara menjawabnya:\n1. Tentukan dulu konsep utama dari pertanyaan.\n2. Pisahkan data yang diketahui dan hal yang ditanyakan.\n3. Pakai definisi, rumus, atau hubungan sebab-akibat yang sesuai.\n4. Tutup dengan contoh supaya lebih mudah diingat.\n\nKirim istilah yang lebih spesifik, rumus, atau teks soal lengkapnya. Nanti aku jawab langsung sesuai pertanyaan itu, bukan sekadar mengarah ke menu aplikasi.';
+    user.aiMessages.add(AiMessage('user', message));
+    _queueSave();
+    if (token == null || token.isEmpty) {
+      return 'AHEAD AI membutuhkan sesi akun yang terhubung ke backend. Masuk dengan backend aktif lalu coba lagi.';
+    }
+
+    try {
+      final response = await _api.post(
+        '/ai/chat',
+        {'message': message, 'history': history},
+        token: token,
+      );
+      final reply = _asString(response['message']).trim();
+      if (reply.isEmpty) {
+        return 'AHEAD AI belum mengirim jawaban. Coba lagi sebentar.';
+      }
+      user.aiMessages.add(AiMessage('assistant', reply));
+      _queueSave();
+      return null;
+    } catch (error) {
+      return _friendlyApiError(error);
+    }
   }
 
   static String _shortDate(DateTime date) =>
@@ -5627,6 +5486,27 @@ class AiPage extends StatefulWidget {
 
 class _AiPageState extends State<AiPage> {
   final input = TextEditingController();
+  bool _sending = false;
+
+  Future<void> _sendMessage() async {
+    final question = input.text.trim();
+    if (question.isEmpty || _sending) return;
+    if (question.length > 4000) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Pertanyaan terlalu panjang. Batasnya 4.000 karakter.')));
+      return;
+    }
+    input.clear();
+    final replyFuture = aheadStore.aiReply(question);
+    setState(() => _sending = true);
+    final error = await replyFuture;
+    if (!mounted) return;
+    setState(() => _sending = false);
+    if (error != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error)));
+    }
+  }
 
   @override
   void dispose() {
@@ -5650,10 +5530,18 @@ class _AiPageState extends State<AiPage> {
                       icon: Icons.auto_awesome_rounded,
                       title: 'AHEAD AI',
                       message:
-                          'Tanyakan apa saja seputar pelajaran, konsep, rumus, atau soal. AHEAD AI akan menjawab seperti tutor belajar.',
+                          'Tanyakan apa saja: pelajaran, teknologi, bahasa, ide kreatif, atau hal sehari-hari. AHEAD AI akan membantu menjawab dan menjelaskan.',
                       action: null)
                 else
                   ...messages.map((message) => ChatBubble(message: message)),
+                if (_sending)
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 12),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: CircularProgressIndicator(),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -5665,17 +5553,18 @@ class _AiPageState extends State<AiPage> {
                 Expanded(
                     child: AheadTextField(
                         controller: input,
-                        hint: 'Tanya materi atau kirim soal...',
+                        hint: 'Tanyakan apa saja...',
                         icon: Icons.chat_bubble_outline_rounded)),
                 const SizedBox(width: 10),
                 FloatingActionButton(
-                  onPressed: () {
-                    if (input.text.trim().isEmpty) return;
-                    aheadStore.aiReply(input.text.trim());
-                    input.clear();
-                    setState(() {});
-                  },
-                  child: const Icon(Icons.send_rounded),
+                  onPressed: _sending ? null : _sendMessage,
+                  child: _sending
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: Colors.white))
+                      : const Icon(Icons.send_rounded),
                 ),
               ],
             ),
