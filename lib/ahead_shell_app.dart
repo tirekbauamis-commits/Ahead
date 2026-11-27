@@ -6,6 +6,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:crop_your_image/crop_your_image.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
@@ -224,7 +225,43 @@ class MaterialItem {
 }
 
 // Isi map dengan ID video YouTube. Kunci memakai material.id * 100 + indeks slide.
-const Map<int, String> materialYoutubeVideoIds = <int, String>{};
+const Map<int, String> materialYoutubeVideoIds = <int, String>{
+  100: 'NTBHkVBO6xs',
+  200: '7jkm_1b8KFQ',
+  300: 'WxmmBIrZu5c',
+  400: 'azVIDJ3Wdt4',
+  500: 'EGx37DE1GCE',
+  600: 'yG2Z4vbs4kE',
+  700: 'p77hb65gLXY',
+  800: 'Ocy5cQIAtLc',
+  900: 'WUdWyys5pqM',
+  1000: 'kGlpMg_CD0Q',
+  1100: 'DJthAKIGcbc',
+  1200: 'd-y5xrYCtrY',
+  1300: 'zoFMRBUKzpI',
+  1400: '7JE9Bu68ock',
+  1500: 'Foa9qARFWX4',
+  1600: 'zYswUpEjwWo',
+  1700: 'XZJgSvMtJPI',
+  1800: 'gDaSgHlqUH0',
+  1900: 'x5OJTvMNFko',
+  2000: 'R9OteDGSRc4',
+  2100: '9URBhqLc0bo',
+  2200: 'GXu5mwmdYpc',
+  2300: 'J6AiwCDjfj8',
+  2400: 'Ocy5cQIAtLc',
+  2500: 'kHE8mGEYbUQ',
+  2600: 'KUc3n9wWLP8',
+  2700: 'jT9vnda0kFs',
+  2800: 'kHE8mGEYbUQ',
+  2900: 'kGlpMg_CD0Q',
+  3000: 'kGlpMg_CD0Q',
+  3100: 'kHTNeMSHjLI',
+  3200: 'yb72Xe7OYVU',
+  3300: 'yb72Xe7OYVU',
+  3400: 'yb72Xe7OYVU',
+  3500: 'ZA_P1mL9Y8U',
+};
 
 class MaterialSlide {
   const MaterialSlide({
@@ -2459,7 +2496,7 @@ class AheadStore {
         icon: icons[index],
         color: colors[index],
         youtubeVideoId: materialYoutubeVideoIds[material.id * 100 + index],
-        videoCaption: 'Video pembelajaran untuk topik ini akan ditambahkan.',
+        videoCaption: 'Video pembelajaran: ${material.title}',
       );
     });
   }
@@ -3663,6 +3700,121 @@ class ExamPage extends StatelessWidget {
   }
 }
 
+class _ProfilePhotoCropPage extends StatefulWidget {
+  const _ProfilePhotoCropPage({required this.imageBytes});
+
+  final Uint8List imageBytes;
+
+  @override
+  State<_ProfilePhotoCropPage> createState() => _ProfilePhotoCropPageState();
+}
+
+class _ProfilePhotoCropPageState extends State<_ProfilePhotoCropPage> {
+  final CropController _controller = CropController();
+  bool _isCropping = false;
+
+  void _cropPhoto() {
+    if (_isCropping) return;
+    setState(() => _isCropping = true);
+    _controller.crop();
+  }
+
+  void _onCropped(CropResult result) {
+    if (result is CropSuccess) {
+      if (mounted) {
+        Navigator.of(context).pop<Uint8List>(result.croppedImage);
+      }
+      return;
+    }
+    if (result is CropFailure && mounted) {
+      setState(() => _isCropping = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Foto belum bisa dipotong: ${result.cause}')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Atur posisi foto'),
+        leading: IconButton(
+          tooltip: 'Batal',
+          onPressed: () => Navigator.of(context).pop(),
+          icon: const Icon(Icons.close_rounded),
+        ),
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 8, 20, 12),
+              child: Text(
+                'Geser foto untuk mengatur posisinya. Cubit layar untuk memperbesar atau memperkecil.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AheadColors.muted, height: 1.4),
+              ),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(18),
+                  child: Crop(
+                    image: widget.imageBytes,
+                    controller: _controller,
+                    aspectRatio: 1,
+                    withCircleUi: true,
+                    interactive: true,
+                    fixCropRect: true,
+                    baseColor: const Color(0xFF111827),
+                    maskColor: const Color(0xB3000000),
+                    progressIndicator: const CircularProgressIndicator(
+                      color: AheadColors.blue,
+                    ),
+                    onCropped: _onCropped,
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: _isCropping
+                          ? null
+                          : () => Navigator.of(context).pop(),
+                      child: const Text('Batal'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: _isCropping ? null : _cropPhoto,
+                      icon: _isCropping
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2, color: Colors.white),
+                            )
+                          : const Icon(Icons.check_rounded),
+                      label: Text(_isCropping ? 'Memotong...' : 'Pakai foto'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class ProfilePhotoEditor extends StatefulWidget {
   const ProfilePhotoEditor({super.key, required this.photoUrl});
 
@@ -3690,17 +3842,28 @@ class _ProfilePhotoEditorState extends State<ProfilePhotoEditor> {
 
       final bytes = await image.readAsBytes();
       if (bytes.isEmpty) throw const FormatException('Foto kosong.');
-      if (bytes.length > 700 * 1024) {
-        _showMessage('Ukuran foto masih terlalu besar. Pilih foto lain.');
+      if (!_isSupportedImage(image)) {
+        throw const FormatException('File yang dipilih bukan gambar.');
+      }
+
+      final croppedBytes = await Navigator.of(context).push<Uint8List>(
+        MaterialPageRoute(
+          builder: (_) => _ProfilePhotoCropPage(imageBytes: bytes),
+        ),
+      );
+      if (croppedBytes == null) return;
+      if (croppedBytes.length > 700 * 1024) {
+        _showMessage(
+            'Ukuran hasil crop masih terlalu besar. Coba crop lebih dekat.');
         return;
       }
 
-      final mimeType = _imageMimeType(image.mimeType, image.name);
+      final mimeType = _croppedImageMimeType(croppedBytes);
       if (!mimeType.startsWith('image/')) {
         throw const FormatException('File yang dipilih bukan gambar.');
       }
       aheadStore.updateProfilePhoto(
-        'data:$mimeType;base64,${base64Encode(bytes)}',
+        'data:$mimeType;base64,${base64Encode(croppedBytes)}',
       );
       _showMessage('Foto profil berhasil diperbarui.');
     } catch (_) {
@@ -3710,19 +3873,22 @@ class _ProfilePhotoEditorState extends State<ProfilePhotoEditor> {
     }
   }
 
-  String _imageMimeType(String? mimeType, String fileName) {
-    if (mimeType != null && mimeType.startsWith('image/')) return mimeType;
-    final extension = fileName.split('.').last.toLowerCase();
-    switch (extension) {
-      case 'png':
-        return 'image/png';
-      case 'webp':
-        return 'image/webp';
-      case 'gif':
-        return 'image/gif';
-      default:
-        return 'image/jpeg';
+  bool _isSupportedImage(XFile image) {
+    final mimeType = image.mimeType;
+    if (mimeType != null && mimeType.isNotEmpty) {
+      return mimeType.startsWith('image/');
     }
+    final extension = image.name.split('.').last.toLowerCase();
+    return const {'jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'heif', 'bmp'}
+        .contains(extension);
+  }
+
+  String _croppedImageMimeType(Uint8List bytes) {
+    final isJpeg = bytes.length >= 3 &&
+        bytes[0] == 0xFF &&
+        bytes[1] == 0xD8 &&
+        bytes[2] == 0xFF;
+    return isJpeg ? 'image/jpeg' : 'image/png';
   }
 
   Widget _fallbackAvatar() => const ColoredBox(
@@ -8609,11 +8775,14 @@ class MaterialSlideDeck extends StatelessWidget {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 16),
-                        MaterialVideoPanel(
-                          videoId: slide.youtubeVideoId,
-                          caption: slide.videoCaption,
-                        ),
+                        if (slide.youtubeVideoId != null &&
+                            slide.youtubeVideoId!.isNotEmpty) ...[
+                          const SizedBox(height: 16),
+                          MaterialVideoPanel(
+                            videoId: slide.youtubeVideoId,
+                            caption: slide.videoCaption,
+                          ),
+                        ],
                         const SizedBox(height: 18),
                         Text(
                           slide.body,
