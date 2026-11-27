@@ -1354,6 +1354,7 @@ class AheadStore {
   Future<void> _saveTail = Future<void>.value();
   Timer? _remoteSyncTimer;
   Future<void> _remoteSyncTail = Future<void>.value();
+  Future<void> _scheduleSyncTail = Future<void>.value();
 
   void _queueSave({bool markDirty = true}) {
     if (!_loaded) return;
@@ -1381,6 +1382,12 @@ class AheadStore {
         token.isNotEmpty) {
       _scheduleRemoteSync(user, token);
     }
+  }
+
+  void _queueScheduleSync(Future<void> Function() operation) {
+    _scheduleSyncTail = _scheduleSyncTail
+        .then<void>((_) => operation())
+        .catchError((Object _) {});
   }
 
   void _scheduleRemoteSync(AheadUser user, String token) {
@@ -1418,7 +1425,11 @@ class AheadStore {
         'email': remoteState['email'] ?? user.email,
         'passwordDigest': user.passwordDigest,
       });
-      restored.examSchedules.addAll(user.examSchedules);
+      final restoredScheduleIds =
+          restored.examSchedules.map((item) => item.id).toSet();
+      restored.examSchedules.addAll(user.examSchedules.where(
+        (item) => !restoredScheduleIds.contains(item.id),
+      ));
       restored.hasPendingSync = false;
       restored.lastSyncedAt = _nullableString(response['updatedAt']);
       final userIndex = _users.indexWhere((item) => identical(item, user));
@@ -1438,8 +1449,7 @@ class AheadStore {
       ..remove('passwordDigest')
       ..remove('hasPendingSync')
       ..remove('stateRevision')
-      ..remove('lastSyncedAt')
-      ..remove('examSchedules');
+      ..remove('lastSyncedAt');
     try {
       final response = await _api.post(
         '/state',
@@ -1768,12 +1778,15 @@ class AheadStore {
           .map((item) => _scheduleFromJson(_asMap(item)))
           .toList();
       final remoteIds = remote.map((item) => item.id).toSet();
+      final localIds = user.examSchedules.map((item) => item.id).toSet();
       for (final item in remote) {
-        _upsertLocalSchedule(item);
+        if (!user.hasPendingSync || !localIds.contains(item.id)) {
+          _upsertLocalSchedule(item);
+        }
       }
       final localSnapshot = List<ExamScheduleItem>.from(user.examSchedules);
       for (final item in localSnapshot) {
-        if (!remoteIds.contains(item.id)) {
+        if (!remoteIds.contains(item.id) || user.hasPendingSync) {
           await _pushScheduleToApi(item);
         }
       }
@@ -2174,6 +2187,7 @@ class AheadStore {
       await _saveTail;
       if (token != null && token.isNotEmpty) {
         await _flushRemoteSync(user, token);
+        await _scheduleSyncTail;
         try {
           await _api.post('/auth/logout', const {}, token: token);
         } catch (_) {
@@ -2357,7 +2371,7 @@ class AheadStore {
     ));
     _queueSave();
     await _saveTail;
-    unawaited(_pushScheduleToApi(item).catchError((_) {}));
+    _queueScheduleSync(() => _pushScheduleToApi(item));
   }
 
   Future<void> deleteSchedule(ExamScheduleItem item) async {
@@ -2367,7 +2381,7 @@ class AheadStore {
     user.history.add('Menghapus jadwal ${item.title}');
     _queueSave();
     await _saveTail;
-    unawaited(_deleteScheduleFromApi(item).catchError((_) {}));
+    _queueScheduleSync(() => _deleteScheduleFromApi(item));
   }
 
   int readinessForSubject(int subjectId) {
