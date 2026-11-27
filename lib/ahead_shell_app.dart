@@ -82,7 +82,7 @@ class AheadShellApp extends StatelessWidget {
   ThemeData _appTheme(Brightness brightness) {
     final dark = brightness == Brightness.dark;
     final scheme = ColorScheme.fromSeed(
-      seedColor: AheadColors.blue,
+      seedColor: AheadColors.purple,
       brightness: brightness,
     );
     return ThemeData(
@@ -91,7 +91,7 @@ class AheadShellApp extends StatelessWidget {
       fontFamily: 'Poppins',
       fontFamilyFallback: const ['Inter', 'Roboto', 'Arial'],
       colorScheme: scheme,
-      scaffoldBackgroundColor: dark ? const Color(0xFF111827) : AheadColors.bg,
+      scaffoldBackgroundColor: dark ? const Color(0xFF191623) : AheadColors.bg,
       cardColor: dark ? const Color(0xFF1F2937) : Colors.white,
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -108,19 +108,23 @@ class AheadShellApp extends StatelessWidget {
 }
 
 class AheadColors {
-  static const blue = Color(0xFF0758D8);
-  static const blue2 = Color(0xFF2B6BF0);
-  static const cyan = Color(0xFF03BFEA);
-  static const navy = Color(0xFF101B34);
-  static const text = Color(0xFF1E2638);
-  static const muted = Color(0xFF647086);
-  static const bg = Color(0xFFF4F7FB);
+  static const purple = Color(0xFF7653C9);
+  static const blue = purple;
+  static const blue2 = Color(0xFF9275DD);
+  static const cyan = Color(0xFFB69AEF);
+  static const navy = Color(0xFF2B2440);
+  static const text = Color(0xFF302A3C);
+  static const muted = Color(0xFF746C83);
+  static const bg = Color(0xFFF8F5FC);
   static const card = Colors.white;
-  static const softBlue = Color(0xFFE9F0FF);
-  static const line = Color(0xFFE7EBF2);
+  static const softBlue = Color(0xFFF0EAFE);
+  static const line = Color(0xFFE8E1F1);
   static const peach = Color(0xFFFFD8CE);
   static const danger = Color(0xFFB31818);
-  static const success = Color(0xFF16B886);
+  static const success = Color(0xFF148A70);
+  static const accentPink = Color(0xFFC34F7C);
+  static const accentTeal = Color(0xFF148A70);
+  static const accentAmber = Color(0xFFB96A16);
 }
 
 final AheadStore aheadStore = AheadStore();
@@ -5153,6 +5157,9 @@ class _StudyPlanPageState extends State<StudyPlanPage> {
               onPressed: () => Navigator.pop(context),
               child: const Text('Batal')),
           FilledButton(
+            style: FilledButton.styleFrom(
+                backgroundColor: AheadColors.accentTeal,
+                foregroundColor: Colors.white),
             onPressed: () async {
               if (title.text.trim().isNotEmpty) {
                 await aheadStore.saveSchedule(ExamScheduleItem(
@@ -5188,6 +5195,9 @@ class _StudyPlanPageState extends State<StudyPlanPage> {
               onPressed: () => Navigator.pop(context),
               child: const Text('Batal')),
           FilledButton(
+            style: FilledButton.styleFrom(
+                backgroundColor: AheadColors.danger,
+                foregroundColor: Colors.white),
             onPressed: () async {
               await aheadStore.deleteSchedule(schedule);
               if (!context.mounted) return;
@@ -5308,6 +5318,9 @@ class _NotesPageState extends State<NotesPage> {
               onPressed: () => Navigator.pop(context),
               child: const Text('Batal')),
           FilledButton(
+            style: FilledButton.styleFrom(
+                backgroundColor: AheadColors.accentAmber,
+                foregroundColor: Colors.white),
             onPressed: () {
               if (title.text.trim().isNotEmpty) {
                 aheadStore.currentUser!.notes.add(NoteItem(
@@ -5558,6 +5571,7 @@ class _AiPageState extends State<AiPage> {
                 const SizedBox(width: 10),
                 FloatingActionButton(
                   onPressed: _sending ? null : _sendMessage,
+                  backgroundColor: AheadColors.accentPink,
                   child: _sending
                       ? const SizedBox(
                           width: 22,
@@ -5922,7 +5936,7 @@ class AheadOutlineButton extends StatelessWidget {
       child: OutlinedButton.icon(
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
-            side: const BorderSide(color: Color(0xFF91BBFF)),
+            side: const BorderSide(color: Color(0xFFB9A4E8)),
             shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10))),
         icon: Icon(icon, color: AheadColors.blue),
@@ -7225,6 +7239,9 @@ class PracticeMaterialCard extends StatelessWidget {
               AheadProgress(value: progress / 100, color: accent),
               const SizedBox(height: 14),
               FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                      backgroundColor: AheadColors.accentTeal,
+                      foregroundColor: Colors.white),
                   onPressed: () => startPractice(
                         context,
                         material.title,
@@ -7304,6 +7321,9 @@ class PracticeCard extends StatelessWidget {
                       const TextStyle(color: AheadColors.muted, fontSize: 11)),
               const Spacer(),
               FilledButton(
+                  style: FilledButton.styleFrom(
+                      backgroundColor: AheadColors.accentTeal,
+                      foregroundColor: Colors.white),
                   onPressed: () => startPractice(context, title, subjectId,
                       minutes: minutes),
                   child: const Text('Mulai'))
