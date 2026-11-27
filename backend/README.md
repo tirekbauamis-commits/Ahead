@@ -16,6 +16,8 @@ Copy-Item .env.example .env
 
 Atur `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, dan `JWT_SECRET` di `.env`. Untuk AHEAD AI, isi `GEMINI_API_KEY` dengan API key dari Google AI Studio; `GEMINI_MODEL` dapat dibiarkan pada nilai contoh. Jangan masukkan `.env` ke Git atau mengunggah API key ke repositori publik.
 
+Cara praktis mengisi key tanpa menampilkannya di layar: dari folder proyek jalankan `powershell -ExecutionPolicy Bypass -File .\SETUP_GEMINI_KEY.ps1`. Setelah itu jalankan ulang `JALANKAN_AHEAD.bat` agar API memakai konfigurasi baru.
+
 ## Menjalankan API
 
 Dari direktori utama proyek:

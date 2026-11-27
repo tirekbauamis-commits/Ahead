@@ -127,6 +127,12 @@ Siapkan perangkat lunak berikut:
 - Android Studio/Android SDK untuk emulator atau perangkat Android.
 - Untuk ponsel fisik: kabel USB dan USB debugging yang sudah diizinkan.
 
+### Mengaktifkan AHEAD AI
+
+1. Buat Gemini API key melalui [Google AI Studio](https://aistudio.google.com/app/apikey).
+2. Dari folder proyek, jalankan `powershell -ExecutionPolicy Bypass -File .\SETUP_GEMINI_KEY.ps1` lalu masukkan key pada prompt tersembunyi.
+3. Jalankan ulang `JALANKAN_AHEAD.bat`. Key hanya disimpan pada `backend/.env` lokal yang dikecualikan dari Git.
+
 ### Siapkan database dan backend
 
 1. Buka Laragon dan aktifkan MySQL.
