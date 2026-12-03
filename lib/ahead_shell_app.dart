@@ -2930,8 +2930,11 @@ class _LoginScreenState extends State<LoginScreen> {
       });
       return;
     }
-    Navigator.pushReplacement(
-        context, MaterialPageRoute(builder: (_) => const MainShell()));
+    openWithAheadTransition(
+      context,
+      const MainShell(),
+      message: 'Menyiapkan ruang belajarmu...',
+    );
   }
 
   @override
@@ -3008,8 +3011,11 @@ class _LoginScreenState extends State<LoginScreen> {
           GoogleAuthButton(
             label: 'Masuk dengan Google',
             onError: (message) => setState(() => error = message),
-            onSuccess: () => Navigator.pushReplacement(
-                context, MaterialPageRoute(builder: (_) => const MainShell())),
+            onSuccess: () => openWithAheadTransition(
+              context,
+              const MainShell(),
+              message: 'Menyiapkan ruang belajarmu...',
+            ),
           ),
           const SizedBox(height: 28),
           Center(
@@ -3402,6 +3408,108 @@ class _MainShellState extends State<MainShell> {
       bottomNavigationBar: AheadBottomNav(
         index: index,
         onChanged: (value) => setState(() => index = value),
+      ),
+    );
+  }
+}
+
+class AheadTransitionPage extends StatefulWidget {
+  const AheadTransitionPage({
+    super.key,
+    required this.message,
+    required this.onComplete,
+  });
+
+  final String message;
+  final VoidCallback onComplete;
+
+  @override
+  State<AheadTransitionPage> createState() => _AheadTransitionPageState();
+}
+
+class _AheadTransitionPageState extends State<AheadTransitionPage>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 700),
+  )..forward();
+  late final Animation<double> _scale = Tween<double>(begin: .72, end: 1)
+      .animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutBack));
+  late final Animation<double> _fade = CurvedAnimation(
+    parent: _controller,
+    curve: Curves.easeOut,
+  );
+  Timer? _finishTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _finishTimer = Timer(const Duration(milliseconds: 950), () {
+      if (mounted) widget.onComplete();
+    });
+  }
+
+  @override
+  void dispose() {
+    _finishTimer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AheadColors.bg,
+      body: SafeArea(
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FadeTransition(
+                opacity: _fade,
+                child: ScaleTransition(
+                  scale: _scale,
+                  child: Container(
+                    padding: const EdgeInsets.all(22),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).cardColor,
+                      borderRadius: BorderRadius.circular(26),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x1B7653C9),
+                          blurRadius: 28,
+                          offset: Offset(0, 12),
+                        ),
+                      ],
+                    ),
+                    child: const AheadLogo(size: 64),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              Text(widget.message,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      color: AheadColors.navy,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700)),
+              const SizedBox(height: 18),
+              SizedBox(
+                width: 132,
+                child: AnimatedBuilder(
+                  animation: _controller,
+                  builder: (context, _) => LinearProgressIndicator(
+                    value: _controller.value,
+                    minHeight: 4,
+                    borderRadius: BorderRadius.circular(99),
+                    backgroundColor: AheadColors.softBlue,
+                    color: AheadColors.blue,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -4094,10 +4202,12 @@ class ProfilePage extends StatelessWidget {
             onPressed: () async {
               await aheadStore.logout();
               if (!context.mounted) return;
-              Navigator.pushAndRemoveUntil(
-                  context,
-                  MaterialPageRoute(builder: (_) => const LoginScreen()),
-                  (_) => false);
+              openWithAheadTransition(
+                context,
+                const LoginScreen(),
+                clearStack: true,
+                message: 'Sampai jumpa lagi!',
+              );
             },
             style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFFFFD3CF),
@@ -9381,6 +9491,37 @@ void startPractice(BuildContext context, String title, int subjectId,
 
 void openPage(BuildContext context, Widget page) {
   Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+}
+
+void openWithAheadTransition(
+  BuildContext context,
+  Widget destination, {
+  bool clearStack = false,
+  required String message,
+}) {
+  final navigator = Navigator.of(context);
+  navigator.pushReplacement<void, void>(
+    PageRouteBuilder<void>(
+      transitionDuration: const Duration(milliseconds: 220),
+      reverseTransitionDuration: const Duration(milliseconds: 180),
+      pageBuilder: (context, animation, secondaryAnimation) =>
+          AheadTransitionPage(
+        message: message,
+        onComplete: () {
+          final route = MaterialPageRoute<void>(
+            builder: (_) => destination,
+          );
+          if (clearStack) {
+            navigator.pushAndRemoveUntil(route, (_) => false);
+          } else {
+            navigator.pushReplacement<void, void>(route);
+          }
+        },
+      ),
+      transitionsBuilder: (context, animation, secondaryAnimation, child) =>
+          FadeTransition(opacity: animation, child: child),
+    ),
+  );
 }
 
 Future<void> showConfigDialog(
