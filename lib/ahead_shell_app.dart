@@ -149,6 +149,7 @@ class AheadUser {
   String major;
   String provider;
   String? photoUrl;
+  bool studyNotificationsEnabled = true;
   bool hasPendingSync = false;
   int stateRevision = 0;
   String? lastSyncedAt;
@@ -1479,6 +1480,7 @@ class AheadStore {
         'major': user.major,
         'provider': user.provider,
         'photoUrl': user.photoUrl,
+        'studyNotificationsEnabled': user.studyNotificationsEnabled,
         'hasPendingSync': user.hasPendingSync,
         'stateRevision': user.stateRevision,
         'lastSyncedAt': user.lastSyncedAt,
@@ -1509,6 +1511,7 @@ class AheadStore {
       photoUrl: _nullableString(json['photoUrl']),
     );
     user.hasPendingSync = json['hasPendingSync'] == true;
+    user.studyNotificationsEnabled = json['studyNotificationsEnabled'] != false;
     user.stateRevision = _asInt(json['stateRevision']);
     user.lastSyncedAt = _nullableString(json['lastSyncedAt']);
     user.materialProgress.addAll(_intIntMap(json['materialProgress']));
@@ -2368,11 +2371,10 @@ class AheadStore {
       user.examSchedules.add(item);
       user.history.add('Menambahkan jadwal ${item.title}');
     }
-    user.notifications.add(AppNotification(
+    addNotification(
       'Jadwal ${item.type}',
       '${item.title} untuk ${subjectById(item.subjectId).name} ${item.dayLabel}.',
-      DateTime.now(),
-    ));
+    );
     _queueSave();
     await _saveTail;
     _queueScheduleSync(() => _pushScheduleToApi(item));
@@ -2386,6 +2388,33 @@ class AheadStore {
     _queueSave();
     await _saveTail;
     _queueScheduleSync(() => _deleteScheduleFromApi(item));
+  }
+
+  void addNotification(String title, String message) {
+    final user = currentUser;
+    if (user == null || !user.studyNotificationsEnabled) return;
+    user.notifications
+        .insert(0, AppNotification(title, message, DateTime.now()));
+    if (user.notifications.length > 100) {
+      user.notifications.removeRange(100, user.notifications.length);
+    }
+    _queueSave();
+  }
+
+  void markNotificationRead(AppNotification notification) {
+    final user = currentUser;
+    if (user == null || notification.isRead) return;
+    notification.isRead = true;
+    _queueSave();
+  }
+
+  void markAllNotificationsRead() {
+    final user = currentUser;
+    if (user == null) return;
+    for (final notification in user.notifications) {
+      notification.isRead = true;
+    }
+    _queueSave();
   }
 
   int readinessForSubject(int subjectId) {
@@ -2593,8 +2622,13 @@ class AheadStore {
   void completeMaterial(MaterialItem item) {
     final user = currentUser;
     if (user == null) return;
+    final alreadyComplete = user.materialProgress[item.id] == 100;
     user.materialProgress[item.id] = 100;
     user.history.add('Menyelesaikan materi ${item.title}');
+    if (!alreadyComplete) {
+      addNotification('Materi selesai',
+          'Kamu menyelesaikan ${item.title}. Bagus, lanjutkan target belajarmu!');
+    }
     _queueSave();
   }
 
@@ -2675,6 +2709,8 @@ class AheadStore {
     );
     user.practiceResults.add(result);
     user.history.add('Mengerjakan latihan $title dengan skor $score%');
+    addNotification('Latihan selesai',
+        'Skor latihan $title: $score%. Buka hasil latihan untuk melihat pembahasannya.');
     _queueSave();
     return result;
   }
@@ -2711,11 +2747,10 @@ class AheadStore {
     );
     user.examResults.add(result);
     user.history.add('Menyelesaikan ujian ${exam.title} dengan skor $score%');
-    user.notifications.add(AppNotification(
+    addNotification(
       'Selamat, ujian selesai',
       'Anda telah mengerjakan ${exam.title} dengan skor $score%. Pembahasan dan ringkasan jawaban sudah tersedia.',
-      DateTime.now(),
-    ));
+    );
     _queueSave();
     return result;
   }
@@ -3383,14 +3418,11 @@ class HomeDashboard extends StatelessWidget {
     final schedule = aheadStore.nextSchedule();
     return AheadScroll(
       children: [
-        Text('${_greeting()}, ${user.name.split(' ').first}',
-            style: TextStyle(
-                fontSize: 16,
-                color: Theme.of(context).colorScheme.onSurface,
-                fontWeight: FontWeight.w700)),
-        const SizedBox(height: 4),
-        Text('Siap belajar hari ini?',
-            style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
+        WelcomeBanner(
+          greeting: _greeting(),
+          firstName: user.name.split(' ').first,
+          onTap: () => onTab(1),
+        ),
         const SizedBox(height: 18),
         SearchEntry(
             onTap: () => Navigator.push(context,
@@ -3451,6 +3483,87 @@ class HomeDashboard extends StatelessWidget {
     if (hour < 11) return 'Selamat pagi';
     if (hour < 16) return 'Selamat siang';
     return 'Selamat malam';
+  }
+}
+
+class WelcomeBanner extends StatelessWidget {
+  const WelcomeBanner({
+    super.key,
+    required this.greeting,
+    required this.firstName,
+    required this.onTap,
+  });
+
+  final String greeting;
+  final String firstName;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(18, 18, 14, 18),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: dark
+              ? const [Color(0xFF49356F), Color(0xFF302641)]
+              : const [Color(0xFFEFE7FF), Color(0xFFF8F3FF)],
+        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+            color: dark ? const Color(0xFF5E4B7A) : const Color(0xFFDFD1FA)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('$greeting, $firstName!',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        color: dark ? Colors.white : AheadColors.navy,
+                        fontSize: 19,
+                        fontWeight: FontWeight.w900)),
+                const SizedBox(height: 5),
+                Text('Siap belajar dan capai targetmu hari ini?',
+                    style: TextStyle(
+                        color: dark ? Colors.white70 : AheadColors.muted,
+                        height: 1.35)),
+                const SizedBox(height: 10),
+                TextButton.icon(
+                  onPressed: onTap,
+                  style: TextButton.styleFrom(
+                      foregroundColor:
+                          dark ? const Color(0xFFE4D7FF) : AheadColors.blue,
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(0, 34),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                  icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                  label: const Text('Mulai belajar'),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Container(
+            width: 58,
+            height: 58,
+            decoration: BoxDecoration(
+              color: dark ? Colors.white.withValues(alpha: .12) : Colors.white,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Icon(Icons.auto_awesome_rounded,
+                size: 30,
+                color: dark ? const Color(0xFFDCCBFF) : AheadColors.blue),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -5370,14 +5483,25 @@ class HistoryPage extends StatelessWidget {
   }
 }
 
-class NotificationsPage extends StatelessWidget {
+class NotificationsPage extends StatefulWidget {
   const NotificationsPage({super.key});
 
   @override
+  State<NotificationsPage> createState() => _NotificationsPageState();
+}
+
+class _NotificationsPageState extends State<NotificationsPage> {
+  @override
   Widget build(BuildContext context) {
     final notifications = aheadStore.currentUser!.notifications;
+    final hasUnread = notifications.any((item) => !item.isRead);
     return DetailScaffold(
       title: 'Notifikasi',
+      action: hasUnread
+          ? TextButton(
+              onPressed: () => setState(aheadStore.markAllNotificationsRead),
+              child: const Text('Tandai dibaca'))
+          : null,
       child: AheadScroll(
         children: [
           if (notifications.isEmpty)
@@ -5387,9 +5511,46 @@ class NotificationsPage extends StatelessWidget {
                 message: 'Info jadwal dan pengingat akan muncul di sini.',
                 action: null)
           else
-            ...notifications.map((item) => AheadCard(
-                child: ListTile(
-                    title: Text(item.title), subtitle: Text(item.message)))),
+            ...notifications.map((item) => Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: AheadCard(
+                    color: item.isRead ? null : AheadColors.softBlue,
+                    padding: EdgeInsets.zero,
+                    child: ListTile(
+                      onTap: () =>
+                          setState(() => aheadStore.markNotificationRead(item)),
+                      leading: CircleAvatar(
+                        backgroundColor: item.isRead
+                            ? AheadColors.line
+                            : AheadColors.blue.withValues(alpha: .14),
+                        child: Icon(
+                          Icons.notifications_active_outlined,
+                          color: item.isRead
+                              ? AheadColors.muted
+                              : AheadColors.blue,
+                          size: 20,
+                        ),
+                      ),
+                      title: Text(item.title,
+                          style: TextStyle(
+                              fontWeight: item.isRead
+                                  ? FontWeight.w600
+                                  : FontWeight.w900)),
+                      subtitle: Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                            '${item.message}\n${AheadStore.shortDate(item.createdAt)}',
+                            style: const TextStyle(height: 1.4)),
+                      ),
+                      isThreeLine: true,
+                      trailing: item.isRead
+                          ? const Icon(Icons.check_rounded,
+                              color: AheadColors.muted)
+                          : const Icon(Icons.circle,
+                              size: 10, color: AheadColors.blue),
+                    ),
+                  ),
+                )),
         ],
       ),
     );
@@ -5405,7 +5566,6 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage> {
   late final name = TextEditingController(text: aheadStore.currentUser!.name);
-  bool studyNotifications = true;
   bool focusMode = false;
 
   @override
@@ -5461,9 +5621,11 @@ class _SettingsPageState extends State<SettingsPage> {
                     style:
                         TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
                 SwitchListTile(
-                    value: studyNotifications,
-                    onChanged: (value) =>
-                        setState(() => studyNotifications = value),
+                    value: user.studyNotificationsEnabled,
+                    onChanged: (value) => setState(() {
+                          user.studyNotificationsEnabled = value;
+                          aheadStore.persistNow();
+                        }),
                     title: const Text('Notifikasi jadwal belajar')),
                 SwitchListTile(
                     value: focusMode,
@@ -5506,7 +5668,8 @@ class _AiPageState extends State<AiPage> {
     if (question.isEmpty || _sending) return;
     if (question.length > 4000) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Pertanyaan terlalu panjang. Batasnya 4.000 karakter.')));
+          content:
+              Text('Pertanyaan terlalu panjang. Batasnya 4.000 karakter.')));
       return;
     }
     input.clear();
@@ -6039,17 +6202,8 @@ class _GoogleAuthButtonState extends State<GoogleAuthButton> {
       );
       if (!mounted) return;
       if (result != null) {
-        final fallback = await aheadStore.loginWithGoogleProfile(
-          email: account.email,
-          name: account.displayName ?? '',
-          major: widget.major,
-          photoUrl: account.photoUrl,
-        );
-        if (!mounted) return;
-        if (fallback != null) {
-          widget.onError(result);
-          return;
-        }
+        widget.onError(result);
+        return;
       }
       widget.onSuccess();
     } finally {
